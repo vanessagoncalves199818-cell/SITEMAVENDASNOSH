@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F6F4;--surface:#FFFFFF;--ink:#16201D;--ink-soft:#5C6864;
+    --primary:#1F4B43;--primary-soft:#E4EDE9;
+    --amber:#D9882B;--amber-soft:#FBEEE0;
+    --red:#B5402E;--red-soft:#F8E6E2;
+    --green:#3C8361;--green-soft:#E3EFE8;
+    --blue:#2F6690;--blue-soft:#E3ECF2;
+    --line:#DDE3DF;--radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  #app{display:flex;min-height:100vh;}
+
+  .sidebar{width:230px;flex-shrink:0;background:var(--primary);color:#fff;display:flex;flex-direction:column;padding:24px 16px;position:sticky;top:0;height:100vh;overflow-y:auto;}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;padding:0 8px;}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:#7FD9A8;animation:pulse 2s infinite;flex-shrink:0;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(127,217,168,0.55);}70%{box-shadow:0 0 0 7px rgba(127,217,168,0);}100%{box-shadow:0 0 0 0 rgba(127,217,168,0);}}
+  .brand-text{font-size:15px;font-weight:600;line-height:1.2;}
+  .brand-text small{display:block;font-size:11px;color:#B9D2C9;font-weight:400;font-family:'Inter';}
+  nav{display:flex;flex-direction:column;gap:4px;}
+  .navbtn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#D6E5DF;background:transparent;border:none;font-size:13px;font-family:'Inter';font-weight:500;cursor:pointer;text-align:left;}
+  .navbtn:hover{background:rgba(255,255,255,0.08);color:#fff;}
+  .navbtn.active{background:#fff;color:var(--primary);font-weight:600;}
+  .sidebar-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,0.15);}
+  .lead-box{margin-top:14px;background:rgba(255,255,255,0.08);border-radius:12px;padding:12px;}
+  .lead-box .title{font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#B9D2C9;margin-bottom:8px;}
+  .lead-mini{display:flex;align-items:center;justify-content:space-between;padding:5px 0;}
+  .lead-mini .ml{font-size:12px;color:#E3EFE8;}
+  .lead-mini .mr{display:flex;align-items:center;gap:8px;}
+  .lead-mini .num{font-size:15px;font-weight:700;width:18px;text-align:right;}
+  .lead-btn{width:22px;height:22px;border-radius:6px;border:none;background:#fff;color:var(--primary);font-size:13px;cursor:pointer;font-weight:700;}
+
+  main{flex:1;padding:32px 40px;max-width:1180px;}
+  .page-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:8px;}
+  .page-head h1{font-size:22px;margin:0;}
+  .page-head .sub{color:var(--ink-soft);font-size:13px;}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:600;}
+  .live .d{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+  .ticket{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 16px 16px;position:relative;overflow:hidden;}
+  .ticket::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background-image:radial-gradient(circle,var(--bg) 2.5px,transparent 2.6px);background-size:11px 4px;}
+  .ticket::after{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);width:14px;height:14px;border-radius:50%;background:var(--bg);border:1px solid var(--line);}
+  .ticket .lab{font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);font-weight:600;}
+  .ticket .val{font-size:28px;font-weight:700;margin-top:6px;}
+  .ticket .meta{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+  .ticket.amber .val{color:var(--amber);}
+  .ticket.green .val{color:var(--green);}
+  .ticket.red .val{color:var(--red);}
+  .ticket.primary .val{color:var(--primary);}
+  .ticket.blue .val{color:var(--blue);}
+
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-bottom:18px;}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;}
+  .panel h3{font-size:14px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;}
+  .panel h3 span.count{background:var(--primary-soft);color:var(--primary);font-size:11px;padding:2px 8px;border-radius:20px;font-family:'JetBrains Mono';}
+  .empty{color:var(--ink-soft);font-size:13px;padding:14px 0;text-align:center;}
+  .row-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .row-item:last-child{border-bottom:none;}
+  .row-item .who{font-weight:600;}
+  .row-item .sec{color:var(--ink-soft);font-size:12px;}
+  .row-item .motivo{color:var(--ink-soft);font-size:12px;font-style:italic;margin-top:2px;}
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;white-space:nowrap;}
+  .badge.amber{background:var(--amber-soft);color:var(--amber);}
+  .badge.red{background:var(--red-soft);color:var(--red);}
+  .badge.green{background:var(--green-soft);color:var(--green);}
+  .badge.blue{background:var(--blue-soft);color:var(--blue);}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;}
+  .bar-row .bl{width:70px;color:var(--ink-soft);}
+  .bar-track{flex:1;height:8px;background:var(--bg);border-radius:6px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--primary);border-radius:6px;}
+  .bar-row .bv{width:28px;text-align:right;font-family:'JetBrains Mono';font-weight:600;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:580px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:'Inter';background:#FAFBFA;}
+  .field textarea{resize:vertical;min-height:60px;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);background:#fff;}
+  .field-row{display:flex;gap:12px;}
+  .field-row .field{flex:1;}
+  .btn{background:var(--primary);color:#fff;border:none;padding:11px 22px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter';}
+  .btn:hover{background:#163a33;}
+  .btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--primary);}
+  .btn.small{padding:6px 12px;font-size:12.5px;border-radius:7px;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;transition:opacity 0.25s;pointer-events:none;z-index:99;}
+  .toast.show{opacity:1;}
+  .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .filter-btn{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
+  .filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line);}
+  td{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  td.qty{font-family:'JetBrains Mono';font-weight:600;}
+  .overdue{color:var(--red);font-weight:600;}
+  .motivo-input{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12.5px;font-family:'Inter';width:100%;background:#FAFBFA;}
+
+  .legend-row{display:flex;gap:16px;margin-top:6px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);}
+  .legend-dot{width:9px;height:9px;border-radius:3px;display:inline-block;}
+  .week-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+  .day-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;}
+  .day-card .dname{font-size:13.5px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+  .day-card .tag{font-size:10.5px;font-weight:600;color:var(--ink-soft);background:var(--bg);padding:2px 8px;border-radius:20px;}
+  .day-card textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13.5px;font-family:'Inter';min-height:54px;resize:vertical;background:#FAFBFA;}
+  .day-card textarea:focus{outline:none;border-color:var(--primary);background:#fff;}
+
+  .canal-row{display:flex;gap:10px;margin-top:2px;}
+  .canal-opt{display:flex;align-items:center;gap:7px;cursor:pointer;padding:9px 14px;border:1px solid var(--line);border-radius:9px;flex:1;font-weight:500;font-size:14px;transition:border-color 0.15s;}
+  .canal-opt.sel{border-color:var(--primary);background:var(--primary-soft);}
+
+  @media(max-width:900px){
+    #app{flex-direction:column;}
+    .sidebar{width:100%;height:auto;position:relative;padding:14px 16px;overflow-x:auto;}
+    nav{flex-direction:row;}
+    .sidebar-foot{display:none;}
+    main{padding:20px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .grid2{grid-template-columns:1fr;}
+    .field-row{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const SK='sistema-vendas-dados';
+const DEFAULT_PRECOS={carboidratos:0,legumes:0,leguminosas:0,frango:0,suino:0,bovino:0,peixe:0,embalagem:0,cmvPercent:25};
+let state={orders:[],leadsByDate:{},knownClients:[],dayActions:{},metas:{},extraOrders:[],precos:Object.assign({},DEFAULT_PRECOS),clientesOrc:[],receitasOrc:[],pedidosOrc:[],proximoCodigoCliente:0,painelCustoSenha:''};
+let tab='dashboard';
+let pSt='pendente',pTp='todos';
+let exSt='pendente',exTp='todos';
+let editingOrderId=null,editingExtraId=null;
+let orcClienteSelecionado=null,orcBuscaCliente='',editingReceitaId=null;
+let cmvUnlocked=false;
+let dashDate=null;
+let acoesMes=monthKey();
+let metasMes=monthKey();
+let syncStatus='conectando'; // 'conectando' | 'online' | 'offline' | 'erro'
+let ultimoJsonSincronizado=null; // usado para saber se uma mudança veio de outro dispositivo
+let salvandoAgora=false;
+let confirmDialog=null; // {message, action, id}
+
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function monthKey(){return todayKey().slice(0,7);}
+function fmtDateBR(iso){if(!iso)return '—';const[y,m,d]=iso.split('-');return d+'/'+m+'/'+y;}
+function fmtMoney(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function weekdayShort(iso){const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').slice(0,3);}
+function last7Days(){const a=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}return a;}
+function ensureLD(k){if(!state.leadsByDate[k])state.leadsByDate[k]={recebidos:0,convertidos:0,semResposta:0};return state.leadsByDate[k];}
+
+function migrarEstado(p){
+  state=Object.assign({orders:[],leadsByDate:{},knownClients:[],dayActions:{},metas:{},extraOrders:[],precos:Object.assign({},DEFAULT_PRECOS),clientesOrc:[],receitasOrc:[],pedidosOrc:[],proximoCodigoCliente:0,painelCustoSenha:''},p);
+  state.dayActions=state.dayActions||{};
+  state.metas=state.metas||{};
+  state.precos=Object.assign({},DEFAULT_PRECOS,p.precos||{});
+  state.painelCustoSenha=p.painelCustoSenha||'';
+  state.clientesOrc=p.clientesOrc||[];
+  state.receitasOrc=p.receitasOrc||[];
+  state.pedidosOrc=p.pedidosOrc||[];
+  state.proximoCodigoCliente=p.proximoCodigoCliente||0;
+  if(p.orcamentos&&p.orcamentos.length&&state.clientesOrc.length===0&&state.receitasOrc.length===0){
+    const porNome={};
+    p.orcamentos.forEach(o=>{
+      const nome=(o.cliente||'Cliente').trim();
+      if(!porNome[nome]){
+        state.proximoCodigoCliente=(state.proximoCodigoCliente||0)+1;
+        const codigo='C'+String(state.proximoCodigoCliente).padStart(3,'0');
+        const c={id:uid(),codigo,nome,criadoEm:o.criadoEm||new Date().toISOString()};
+        state.clientesOrc.push(c);
+        porNome[nome]=c.id;
+      }
+      state.receitasOrc.push({id:o.id||uid(),clienteId:porNome[nome],refeicao:o.refeicao||'almoco',proteina:o.proteina||'frango',carboidratos_g:o.carboidratos_g||0,legumes_g:o.legumes_g||0,leguminosas_g:o.leguminosas_g||0,proteina_g:o.proteina_g||0,custo:o.custo||0,venda:o.venda||0,criadoEm:o.criadoEm||new Date().toISOString(),atualizadoEm:o.atualizadoEm||o.criadoEm||new Date().toISOString()});
+    });
+  }
+  delete state.orcamentos;
+  if(p.weekActions&&Object.keys(state.dayActions).length===0){
+    const wdMap={0:'domingo',1:'segunda',2:'terca',3:'quarta',4:'quinta',5:'sexta',6:'sabado'};
+    const mk=monthKey();const[y,m]=mk.split('-').map(Number);const last=new Date(y,m,0).getDate();
+    for(let d=1;d<=last;d++){
+      const dt=new Date(y,m-1,d);
+      const key=wdMap[dt.getDay()];
+      if(p.weekActions[key])state.dayActions[mk+'-'+String(d).padStart(2,'0')]=p.weekActions[key];
+    }
+  }
+  delete state.weekActions;
+  if(!p.extraOrders){
+    const legacySite=(p.siteOrders||[]).map(o=>Object.assign({},o,{tipo:'site'}));
+    const legacyPerson=(p.personOrders||[]).map(o=>Object.assign({},o,{tipo:'personalizado'}));
+    state.extraOrders=[...legacySite,...legacyPerson];
+  }else{
+    state.extraOrders=p.extraOrders;
+  }
+  delete state.siteOrders;
+  delete state.personOrders;
+}
+
+/* Armazenamento compartilhado do Claude: todo mundo que abre este mesmo
+   artefato lê e escreve no mesmo registro (shared=true). Como a API não
+   empurra atualizações sozinha, verificamos periodicamente se alguém
+   mudou algo em outro computador (polling).
+   O backend às vezes retorna erro interno passageiro (Internal server
+   error), então get/set têm retry automático com espera crescente antes
+   de desistir e mostrar erro pro usuário. */
+function delay(ms){return new Promise(res=>setTimeout(res,ms));}
+async function storageGetComRetry(key,shared,tentativas=4){
+  let ultimoErro=null;
+  for(let i=0;i<tentativas;i++){
+    try{
+      return await window.storage.get(key,shared);
+    }catch(e){
+      ultimoErro=e;
+      const msg=(e&&e.message)||'';
+      if(msg.toLowerCase().includes('not found'))throw e; // chave não existe ainda, não adianta repetir
+      if(i<tentativas-1)await delay(500*Math.pow(2,i)); // 500ms, 1s, 2s...
+    }
+  }
+  throw ultimoErro;
+}
+async function storageSetComRetry(key,value,shared,tentativas=4){
+  let ultimoErro=null;
+  for(let i=0;i<tentativas;i++){
+    try{
+      return await window.storage.set(key,value,shared);
+    }catch(e){
+      ultimoErro=e;
+      if(i<tentativas-1)await delay(500*Math.pow(2,i));
+    }
+  }
+  throw ultimoErro;
+}
+async function loadData(){
+  render();
+  try{
+    if(!window.storage){syncStatus='offline';render();return;}
+    let r=null;
+    try{
+      r=await storageGetComRetry(SK,true);
+    }catch(e){
+      r=null; // trata como "ainda não existe" e cria o registro abaixo
+    }
+    if(r&&r.value){
+      migrarEstado(JSON.parse(r.value));
+      ultimoJsonSincronizado=JSON.stringify(state);
+    }else{
+      ultimoJsonSincronizado=JSON.stringify(state);
+      await storageSetComRetry(SK,ultimoJsonSincronizado,true);
+    }
+    syncStatus='online';
+    render();
+    iniciarVerificacaoPeriodica();
+  }catch(e){
+    console.error(e);
+    syncStatus='erro';
+    render();
+  }
+}
+function reconectar(){
+  syncStatus='conectando';
+  render();
+  loadData();
+}
+function iniciarVerificacaoPeriodica(){
+  setInterval(async()=>{
+    if(salvandoAgora)return;
+    try{
+      const r=await storageGetComRetry(SK,true,2); // menos tentativas no polling pra não acumular chamadas
+      if(!r||!r.value)return;
+      if(r.value===ultimoJsonSincronizado)return; // nada mudou
+      migrarEstado(JSON.parse(r.value));
+      ultimoJsonSincronizado=r.value;
+      syncStatus='online';
+      render();
+      showToast('🔄 Atualizado por outro computador.');
+    }catch(e){
+      console.error(e);
+      syncStatus='erro';
+      render();
+    }
+  },6000);
+}
+async function saveData(){
+  try{
+    if(!window.storage){syncStatus='offline';return;}
+    salvandoAgora=true;
+    const json=JSON.stringify(state);
+    const res=await storageSetComRetry(SK,json,true);
+    if(!res)throw new Error('Falha ao salvar');
+    ultimoJsonSincronizado=json;
+    syncStatus='online';
+  }catch(e){
+    console.error(e);
+    syncStatus='erro';
+    showToast('⚠️ Não foi possível salvar agora. Verifique a conexão.');
+  }finally{
+    salvandoAgora=false;
+    render();
+  }
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+
+/* ---- Confirmação (sem confirm() nativo, que é bloqueado no sandbox) ---- */
+function askConfirm(message,action,id){confirmDialog={message,action,id};render();}
+function cancelConfirm(){confirmDialog=null;render();}
+function doConfirm(){
+  if(!confirmDialog)return;
+  const{action,id}=confirmDialog;
+  confirmDialog=null;
+  if(action==='deleteOrder')deleteOrderConfirmed(id);
+  else if(action==='deleteExtraOrder')deleteExtraOrderConfirmed(id);
+  else if(action==='deleteCliente')deleteClienteConfirmed(id);
+  else if(action==='deleteReceita')deleteReceitaConfirmed(id);
+  else if(action==='deletePedidoOrc')deletePedidoOrcConfirmed(id);
+  else render();
+}
+function renderConfirmDialog(){
+  if(!confirmDialog)return '';
+  return `<div style="position:fixed;inset:0;background:rgba(22,32,29,0.45);display:flex;align-items:center;justify-content:center;z-index:200;">
+    <div style="background:#fff;border-radius:14px;padding:24px 26px;max-width:360px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,0.25);">
+      <div style="font-size:14px;font-weight:600;margin-bottom:18px;line-height:1.4;">${confirmDialog.message}</div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn ghost small" type="button" onclick="cancelConfirm()">Cancelar</button>
+        <button class="btn small" type="button" style="background:var(--red);" onclick="doConfirm()">Apagar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---- Mutations gerais ---- */
+function addOrder(d){
+  const nk=d.cliente.trim().toLowerCase();
+  const isNew=!state.knownClients.includes(nk);
+  if(isNew)state.knownClients.push(nk);
+  state.orders.unshift({id:uid(),tipo:d.tipo,cliente:d.cliente.trim(),quantidade:Number(d.quantidade),dataPedido:d.dataPedido,dataEntrega:d.dataEntrega,canal:d.canal,valor:Number(d.valor||0),pagamento:d.pagamento,motivoPendencia:d.pagamento==='pendente'?(d.motivo||'').trim():'',statusProducao:'pendente',clienteNovo:isNew,criadoEm:new Date().toISOString()});
+  saveData();render();showToast('Pedido lançado!');
+}
+function setStatusProd(id,v){const o=state.orders.find(o=>o.id===id);if(!o)return;o.statusProducao=v;saveData();render();showToast(v==='entregue'?'Marcado como entregue.':v==='pronto'?'Marcado como pronto.':'Voltou para pendente.');}
+function deleteOrder(id){askConfirm('Apagar este pedido de produção? Essa ação não pode ser desfeita.','deleteOrder',id);}
+function deleteOrderConfirmed(id){state.orders=state.orders.filter(o=>o.id!==id);saveData();render();showToast('Pedido apagado.');}
+function marcarPago(id){const o=state.orders.find(o=>o.id===id);if(!o)return;o.pagamento='pago';o.motivoPendencia='';saveData();render();showToast('Pagamento recebido.');}
+function updateMotivo(id,v){const o=state.orders.find(o=>o.id===id);if(!o)return;o.motivoPendencia=v;saveData();}
+function addLeadStat(k){const d=ensureLD(todayKey());d[k]=(d[k]||0)+1;saveData();render();}
+function remLeadStat(k){const d=ensureLD(todayKey());d[k]=Math.max(0,(d[k]||0)-1);saveData();render();}
+function updateDayAction(k,v){state.dayActions[k]=v;saveData();}
+
+/* ---- Mutations pedidos (site + personalizados unificados) ---- */
+function addExtraOrder(d){
+  const nk=d.cliente.trim().toLowerCase();
+  const isNew=!state.knownClients.includes(nk);
+  if(isNew)state.knownClients.push(nk);
+  state.extraOrders.unshift({id:uid(),tipo:d.tipo,cliente:d.cliente.trim(),cidade:(d.cidade||'').trim(),canal:d.canal,vendedor:d.vendedor||'',dataPedido:d.dataPedido,dataEntrega:d.dataEntrega,separacao:'pendente',itensEmFalta:'',pagamento:d.pagamento,valor:Number(d.valor||0),statusEntrega:'pendente',clienteNovo:isNew,criadoEm:new Date().toISOString()});
+  saveData();render();showToast('Pedido lançado!');
+}
+function setExtraField(id,field,value){const o=state.extraOrders.find(o=>o.id===id);if(!o)return;o[field]=value;saveData();render();}
+function updateExtraField(id,field,value){const o=state.extraOrders.find(o=>o.id===id);if(!o)return;o[field]=value;saveData();}
+function deleteExtraOrder(id){askConfirm('Apagar este pedido? Essa ação não pode ser desfeita.','deleteExtraOrder',id);}
+function deleteExtraOrderConfirmed(id){state.extraOrders=state.extraOrders.filter(o=>o.id!==id);saveData();render();showToast('Pedido apagado.');}
+
+/* ---- Stats ----
+   Importante: "Pedidos a Produzir" (state.orders) serve só para controle de
+   produção/cozinha. Vendas, leads convertidos, clientes novos e pagamentos
+   pendentes do Painel vêm exclusivamente dos Pedidos Site/Personalizados
+   (state.extraOrders). */
+function computeStats(tk){
+  tk=tk||todayKey();
+  const mk=tk.slice(0,7);
+  const vendas=state.extraOrders||[];
+  const vh=vendas.filter(o=>o.dataPedido===tk);
+  const ap=state.orders.filter(o=>o.statusProducao==='pendente').length;
+  const pr=state.orders.filter(o=>o.statusProducao==='pronto').length;
+  const en=state.orders.filter(o=>o.statusProducao==='entregue').length;
+  const ld=state.leadsByDate[tk]||{recebidos:0,convertidos:0,semResposta:0};
+  const nh=vendas.filter(o=>o.clienteNovo&&o.dataPedido===tk);
+  const nm=vendas.filter(o=>o.clienteNovo&&(o.dataPedido||'').slice(0,7)===mk).length;
+  const pp=vendas.filter(o=>o.pagamento==='pendente').sort((a,b)=>(a.dataPedido||'').localeCompare(b.dataPedido||''));
+  const tp=pp.reduce((s,o)=>s+o.valor,0);
+  const ch=pp.filter(o=>o.dataPedido<tk).length;
+  const cs=vh.filter(o=>o.canal==='site').length;
+  const cw=vh.filter(o=>o.canal==='whatsapp').length;
+  return{vendasHoje:vh.length,aProduzir:ap,prontos:pr,entregues:en,ld,novosHoje:nh,novosMes:nm,pendPag:pp,totalPend:tp,cobrarHoje:ch,canalSite:cs,canalWhats:cw};
+}
+
+/* ---- Render ---- */
+function render(){
+  document.getElementById('app').innerHTML=renderSidebar()+'<main>'+(syncStatus==='offline'?renderOfflineWarning():'')+(syncStatus==='erro'?renderErroWarning():'')+renderTab()+'</main>'+renderConfirmDialog();
+  if(document.getElementById('ex-slb'))hlTipo();
+  if(document.getElementById('ex-wlb'))hlCanal();
+  if(document.getElementById('r-carb'))calcPreviewReceita();
+  if(document.getElementById('pedido-total'))calcPedidoTotal();
+}
+function renderOfflineWarning(){
+  return `<div class="panel" style="margin-bottom:20px;border-color:var(--red);background:var(--red-soft);">
+    <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px;">⚠️ Sem conexão com o armazenamento</div>
+    <div style="font-size:12.5px;color:var(--ink);">Não foi possível acessar o armazenamento compartilhado do Claude neste momento. Os dados não estão sendo sincronizados com outros computadores agora.</div>
+  </div>`;
+}
+function renderErroWarning(){
+  return `<div class="panel" style="margin-bottom:20px;border-color:var(--red);background:var(--red-soft);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+    <div>
+      <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px;">⚠️ Erro de conexão com o armazenamento</div>
+      <div style="font-size:12.5px;color:var(--ink);">O servidor de sincronização retornou um erro temporário. Seus dados nesta tela continuam salvos localmente. Tente reconectar abaixo.</div>
+    </div>
+    <button class="btn small" type="button" onclick="reconectar()">Tentar novamente</button>
+  </div>`;
+}
+function goTab(id){tab=id;if(id!=='producao')editingOrderId=null;if(id!=='pedidos')editingExtraId=null;if(id!=='orcamentos'){orcClienteSelecionado=null;editingReceitaId=null;cmvUnlocked=false;cmvLoginStep=null;cmvChangeStep=null;cmvTempSenha='';cmvLoginErro='';}render();}
+function renderSidebar(){
+  const ld=state.leadsByDate[todayKey()]||{recebidos:0,convertidos:0,semResposta:0};
+  const tabs=[
+    {id:'dashboard',label:'Painel',ico:'◧'},
+    {id:'producao',label:'Pedidos para Produzir',ico:'⚒'},
+    {id:'financeiro',label:'Financeiro',ico:'฿'},
+    {id:'relatorio',label:'Relatório Semanal',ico:'▤'},
+    {id:'acoes',label:'Ações da Semana',ico:'☑'},
+    {id:'metas',label:'Metas do Mês',ico:'◎'},
+    {id:'pedidos',label:'Pedidos Site/Personalizados',ico:'🌐'},
+    {id:'orcamentos',label:'Orçamentos de Personalizados',ico:'🧾'},
+  ];
+  const syncInfo={
+    online:{dot:'#7FD9A8',txt:'Sincronizado'},
+    conectando:{dot:'#D9882B',txt:'Conectando...'},
+    erro:{dot:'#E8746A',txt:'Erro de conexão'},
+    offline:{dot:'#9AA6A1',txt:'Armazenamento indisponível'}
+  }[syncStatus]||{dot:'#9AA6A1',txt:'—'};
+  return `<div class="sidebar">
+    <div class="brand"><div class="dot"></div><div class="brand-text">Painel de Vendas<small>Rotina diária</small></div></div>
+    <div style="display:flex;align-items:center;gap:6px;padding:0 8px;margin-bottom:16px;">
+      <span style="width:7px;height:7px;border-radius:50%;background:${syncInfo.dot};flex-shrink:0;"></span>
+      <span style="font-size:11px;color:#D6E5DF;">${syncInfo.txt}</span>
+    </div>
+    <nav>${tabs.map(t=>`<button class="navbtn ${tab===t.id?'active':''}" onclick="goTab('${t.id}')">${t.ico} ${t.label}</button>`).join('')}</nav>
+    <div class="sidebar-foot"><div class="lead-box">
+      <div class="title">Leads WhatsApp hoje</div>
+      <div class="lead-mini"><span class="ml">Recebidos</span><span class="mr"><span class="num mono">${ld.recebidos||0}</span><button class="lead-btn" onclick="addLeadStat('recebidos')">+</button></span></div>
+      <div class="lead-mini"><span class="ml">Convertidos</span><span class="mr"><span class="num mono">${ld.convertidos||0}</span><button class="lead-btn" onclick="addLeadStat('convertidos')">+</button></span></div>
+      <div class="lead-mini"><span class="ml">Sem resposta</span><span class="mr"><span class="num mono">${ld.semResposta||0}</span><button class="lead-btn" onclick="addLeadStat('semResposta')">+</button></span></div>
+    </div></div>
+  </div>`;
+}
+function renderTab(){
+  if(tab==='dashboard')return renderDashboard();
+  if(tab==='producao')return renderProducao();
+  if(tab==='financeiro')return renderFinanceiro();
+  if(tab==='relatorio')return renderRelatorio();
+  if(tab==='acoes')return renderAcoes();
+  if(tab==='metas')return renderMetas();
+  if(tab==='pedidos')return renderPedidos();
+  if(tab==='orcamentos')return renderOrcamentos();
+  return '';
+}
+
+/* ---- Dashboard ---- */
+function setDashDate(v){dashDate=v||todayKey();render();}
+function renderDashboard(){
+  const tk=dashDate||todayKey();
+  const isToday=tk===todayKey();
+  const s=computeStats(tk);
+  const prox=(state.extraOrders||[]).filter(o=>o.statusEntrega!=='entregue').sort((a,b)=>(a.dataEntrega||'').localeCompare(b.dataEntrega||'')).slice(0,5);
+  const mc=Math.max(s.canalSite,s.canalWhats,1);
+  const diaTxt=isToday?'hoje':fmtDateBR(tk);
+  const diaLabel=isToday?new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}):new Date(tk+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  return `
+  <div class="page-head"><div><h1>Painel do dia</h1><div class="sub">${diaLabel.charAt(0).toUpperCase()+diaLabel.slice(1)}</div></div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <input type="date" value="${tk}" max="${todayKey()}" onchange="setDashDate(this.value)" style="padding:8px 12px;border:1px solid var(--line);border-radius:9px;font-size:13px;font-family:'Inter';background:#fff;">
+      ${!isToday?`<button class="btn small ghost" onclick="setDashDate(null)">Voltar para hoje</button>`:`<div class="live"><span class="d"></span>Tempo real</div>`}
+    </div>
+  </div>
+  <div class="stats">
+    <div class="ticket amber"><div class="lab">A produzir</div><div class="val mono">${s.aProduzir}</div><div class="meta">${s.prontos} prontos · ${s.entregues} entregues</div></div>
+    <div class="ticket primary"><div class="lab">Vendas ${diaTxt}</div><div class="val mono">${s.vendasHoje}</div><div class="meta">pedidos site/personalizados ${diaTxt}</div></div>
+    <div class="ticket green"><div class="lab">Leads recebidos ${diaTxt}</div><div class="val mono">${s.ld.recebidos||0}</div><div class="meta">${s.ld.convertidos||0} convertidos · ${s.ld.semResposta||0} sem resposta</div></div>
+    <div class="ticket red"><div class="lab">Pagamentos pendentes</div><div class="val mono">${s.pendPag.length}</div><div class="meta">${s.cobrarHoje} para cobrar até ${diaTxt}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Próximas entregas <span class="count">${prox.length}</span></h3>
+      ${prox.length===0?'<div class="empty">Nenhum pedido pendente.</div>':prox.map(o=>`<div class="row-item"><div><div class="who">${o.cliente}</div><div class="sec">${o.tipo==='site'?'Site':'Personalizado'}${o.cidade?' · '+o.cidade:''} · ${fmtDateBR(o.dataEntrega)}</div></div><span class="badge ${o.dataEntrega<todayKey()?'red':'amber'}">${o.dataEntrega<todayKey()?'atrasado':'pendente'}</span></div>`).join('')}
+    </div>
+    <div class="panel"><h3>Pagamentos pendentes <span class="count">${s.pendPag.length}</span></h3>
+      ${s.pendPag.length===0?'<div class="empty">Tudo em dia! 🎉</div>':s.pendPag.slice(0,5).map(o=>`<div class="row-item"><div><div class="who">${o.cliente}</div><div class="sec">${fmtDateBR(o.dataPedido)}</div></div><div style="text-align:right"><span class="badge red mono">${fmtMoney(o.valor)}</span>${o.dataPedido<tk?'<div class="badge amber" style="margin-top:4px;">cobrar</div>':''}</div></div>`).join('')}
+      ${s.pendPag.length>0?`<div style="margin-top:10px;text-align:right;font-weight:600;font-size:13px;">Total: ${fmtMoney(s.totalPend)}</div>`:''}
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Canal de vendas ${diaTxt}</h3>
+      <div class="bar-row"><div class="bl">Site</div><div class="bar-track"><div class="bar-fill" style="width:${(s.canalSite/mc)*100}%"></div></div><div class="bv">${s.canalSite}</div></div>
+      <div class="bar-row"><div class="bl">WhatsApp</div><div class="bar-track"><div class="bar-fill" style="width:${(s.canalWhats/mc)*100}%;background:var(--green)"></div></div><div class="bv">${s.canalWhats}</div></div>
+    </div>
+    <div class="panel"><h3>Clientes novos ${diaTxt} <span class="count">${s.novosHoje.length}</span></h3>
+      ${s.novosHoje.length===0?`<div class="empty">Nenhum cliente novo ${diaTxt}.</div>`:s.novosHoje.map(o=>`<div class="row-item"><div class="who">${o.cliente}</div><span class="badge blue">${o.canal==='site'?'site':'whatsapp'}</span></div>`).join('')}
+      <div style="margin-top:10px;font-size:12px;color:var(--ink-soft);">${s.novosMes} novos clientes no mês selecionado</div>
+    </div>
+  </div>`;
+}
+
+/* ---- Lançamento (integrado à Produção) ---- */
+function toggleCodigos(){
+  const v=document.getElementById('f-tipo').value;
+  document.getElementById('codigos-wrap').style.display=v==='padrao'?'block':'none';
+}
+function handleAddOrder(){
+  const c=document.getElementById('f-cliente').value;
+  const q=document.getElementById('f-qtd').value;
+  const de=document.getElementById('f-dentrega').value;
+  if(!c.trim()||!q||!de){showToast('Preencha cliente, quantidade e data de entrega.');return;}
+  const tipo=document.getElementById('f-tipo').value;
+  const codigos=tipo==='padrao'?(document.getElementById('f-codigos').value||'').trim():'';
+  const dp=document.getElementById('f-dpedido').value||todayKey();
+  if(editingOrderId){
+    const o=state.orders.find(o=>o.id===editingOrderId);
+    if(!o){editingOrderId=null;render();return;}
+    o.tipo=tipo;o.cliente=c.trim();o.quantidade=Number(q);o.dataPedido=dp;o.dataEntrega=de;o.codigos=codigos;
+    editingOrderId=null;saveData();render();showToast('Pedido atualizado!');
+    return;
+  }
+  addOrder({tipo,cliente:c,quantidade:q,dataPedido:dp,dataEntrega:de,canal:'',valor:0,pagamento:'',motivo:'',codigos});
+}
+function editOrder(id){editingOrderId=id;render();window.scrollTo({top:0,behavior:'smooth'});}
+function cancelEditOrder(){editingOrderId=null;render();}
+
+/* ---- Produção ---- */
+function renderProducao(){
+  const filtered=state.orders.filter(o=>pSt==='todos'?true:o.statusProducao===pSt).filter(o=>pTp==='todos'?true:o.tipo===pTp).sort((a,b)=>(a.dataEntrega||'').localeCompare(b.dataEntrega||''));
+  const tk=todayKey();
+  const ed=editingOrderId?state.orders.find(o=>o.id===editingOrderId):null;
+  return `
+  <div class="page-head"><div><h1>Pedidos para produzir</h1><div class="sub">Controle interno de produção/cozinha — não entra nas vendas, leads ou pagamentos do Painel</div></div></div>
+  <div class="card" style="margin-bottom:26px;${ed?'border-color:var(--primary);':''}">
+    ${ed?`<div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:14px;">✎ Editando pedido de ${ed.cliente}</div>`:''}
+    <div class="field"><label>Tipo de pedido</label><select id="f-tipo" onchange="toggleCodigos()">
+      <option value="personalizado" ${(!ed||ed.tipo==='personalizado')?'selected':''}>Personalizado</option>
+      <option value="padrao" ${ed&&ed.tipo==='padrao'?'selected':''}>Padrão (reposição)</option>
+    </select></div>
+    <div class="field"><label>Nome do cliente</label><input type="text" id="f-cliente" placeholder="Ex: Maria Souza" value="${ed?ed.cliente.replace(/"/g,'&quot;'):''}"></div>
+    <div class="field-row">
+      <div class="field"><label>Quantidade</label><input type="number" id="f-qtd" min="1" placeholder="Ex: 10" value="${ed?ed.quantidade:''}"></div>
+      <div class="field"><label>Data do pedido</label><input type="date" id="f-dpedido" value="${ed?ed.dataPedido:todayKey()}"></div>
+    </div>
+    <div class="field"><label>Data de entrega</label><input type="date" id="f-dentrega" value="${ed?ed.dataEntrega:''}"></div>
+    <div class="field" id="codigos-wrap" style="display:${ed&&ed.tipo==='padrao'?'block':'none'}"><label>Códigos dos itens (linha padrão)</label><textarea id="f-codigos" placeholder="Ex: COD-001, COD-047, COD-112..." style="min-height:70px">${ed&&ed.codigos?ed.codigos:''}</textarea></div>
+    <button class="btn" type="button" onclick="handleAddOrder()">${ed?'Salvar alterações':'Lançar pedido'}</button>
+    ${ed?`<button class="btn ghost" type="button" onclick="cancelEditOrder()" style="margin-left:8px;">Cancelar</button>`:''}
+  </div>
+  <div class="filters">
+    <button class="filter-btn ${pSt==='pendente'?'active':''}" onclick="setSt('pendente')">Pendentes</button>
+    <button class="filter-btn ${pSt==='pronto'?'active':''}" onclick="setSt('pronto')">Prontos</button>
+    <button class="filter-btn ${pSt==='entregue'?'active':''}" onclick="setSt('entregue')">Entregues</button>
+    <button class="filter-btn ${pSt==='todos'?'active':''}" onclick="setSt('todos')">Todos</button>
+  </div>
+  <div class="filters">
+    <button class="filter-btn ${pTp==='todos'?'active':''}" onclick="setTp('todos')">Todos os tipos</button>
+    <button class="filter-btn ${pTp==='personalizado'?'active':''}" onclick="setTp('personalizado')">Personalizado</button>
+    <button class="filter-btn ${pTp==='padrao'?'active':''}" onclick="setTp('padrao')">Padrão</button>
+  </div>
+  ${filtered.length===0?'<div class="panel"><div class="empty">Nenhum pedido nesta visualização.</div></div>':`
+  <table><thead><tr><th>Cliente</th><th>Tipo</th><th>Qtd</th><th>Entrega</th><th>Status</th><th>Ação</th></tr></thead><tbody>
+    ${filtered.map(o=>`<tr>
+      <td style="font-weight:600">${o.cliente}${o.clienteNovo?' <span class="badge green" style="margin-left:6px">novo</span>':''}</td>
+      <td><span class="badge ${o.tipo==='personalizado'?'blue':'amber'}">${o.tipo==='personalizado'?'personalizado':'padrão'}</span>${o.tipo==='padrao'&&o.codigos?`<div style="font-size:11px;color:var(--ink-soft);margin-top:4px">${o.codigos}</div>`:''}</td>
+      <td class="qty">${o.quantidade}</td>
+      <td class="${o.dataEntrega<tk&&o.statusProducao!=='entregue'?'overdue':''}">${fmtDateBR(o.dataEntrega)}</td>
+      <td><span class="badge ${o.statusProducao==='entregue'?'green':o.statusProducao==='pronto'?'blue':(o.dataEntrega<tk?'red':'amber')}">${o.statusProducao==='entregue'?'entregue':o.statusProducao==='pronto'?'pronto':(o.dataEntrega<tk?'atrasado':'pendente')}</span></td>
+      <td style="white-space:nowrap">
+        ${o.statusProducao==='pendente'?`<button class="btn small" onclick="setStatusProd('${o.id}','pronto')">Marcar pronto</button>`:''}
+        ${o.statusProducao==='pronto'?`<button class="btn small" onclick="setStatusProd('${o.id}','entregue')">Marcar entregue</button> <button class="btn small ghost" onclick="setStatusProd('${o.id}','pendente')">Voltar</button>`:''}
+        ${o.statusProducao==='entregue'?`<button class="btn small ghost" onclick="setStatusProd('${o.id}','pronto')">Reabrir</button>`:''}
+        <button class="btn small ghost" onclick="editOrder('${o.id}')">Editar</button>
+        <button class="btn small ghost" style="border-color:var(--red);color:var(--red)" onclick="deleteOrder('${o.id}')">Apagar</button>
+      </td>
+    </tr>`).join('')}
+  </tbody></table>`}`;
+}
+function setSt(v){pSt=v;render();}
+function setTp(v){pTp=v;render();}
+
+/* ---- Financeiro ----
+   Pagamentos pendentes vêm somente dos Pedidos Site/Personalizados, já que
+   os Pedidos a Produzir são só controle de produção e não têm cobrança. */
+function renderFinanceiro(){
+  const pend=(state.extraOrders||[]).filter(o=>o.pagamento==='pendente').sort((a,b)=>(a.dataPedido||'').localeCompare(b.dataPedido||''));
+  const total=pend.reduce((s,o)=>s+o.valor,0);
+  const tk=todayKey();
+  return `
+  <div class="page-head"><div><h1>Financeiro</h1><div class="sub">Pagamentos pendentes de pedidos Site/Personalizados</div></div></div>
+  ${pend.length===0?'<div class="panel"><div class="empty">Nenhum pagamento pendente 🎉</div></div>':`
+  <table><thead><tr><th>Data</th><th>Cliente</th><th>Origem</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${pend.map(o=>`<tr>
+      <td>${fmtDateBR(o.dataPedido)}</td>
+      <td style="font-weight:600">${o.cliente}</td>
+      <td><span class="badge blue">${o.tipo==='site'?'Site':'Personalizado'}</span></td>
+      <td class="qty">${fmtMoney(o.valor)}</td>
+      <td>${o.dataPedido<tk?'<span class="badge amber">cobrar hoje</span>':'<span class="badge blue">em dia</span>'}</td>
+      <td><button class="btn small" onclick="setExtraField('${o.id}','pagamento','pago')">Marcar pago</button></td>
+    </tr>`).join('')}
+  </tbody></table>
+  <div style="margin-top:12px;text-align:right;font-weight:600;">Total pendente: ${fmtMoney(total)}</div>`}`;
+}
+
+/* ---- Relatório ---- */
+function renderRelatorio(){
+  const days=last7Days();
+  const labels=days.map(weekdayShort);
+  // vendas = apenas pedidos site + personalizados
+  const allSales=state.extraOrders||[];
+  const vendas=days.map(d=>allSales.filter(o=>o.dataPedido===d).length);
+  const vendasSite=days.map(d=>allSales.filter(o=>o.dataPedido===d&&o.tipo==='site').length);
+  const vendasPerson=days.map(d=>allSales.filter(o=>o.dataPedido===d&&o.tipo==='personalizado').length);
+  const conv=days.map(d=>(state.leadsByDate[d]?.convertidos)||0);
+  const semR=days.map(d=>(state.leadsByDate[d]?.semResposta)||0);
+  const rec=days.map(d=>(state.leadsByDate[d]?.recebidos)||0);
+  const tv=vendas.reduce((a,b)=>a+b,0);
+  const tc=conv.reduce((a,b)=>a+b,0);
+  const ts=semR.reduce((a,b)=>a+b,0);
+  const tr=rec.reduce((a,b)=>a+b,0);
+  const taxa=tr>0?Math.round((tc/tr)*100):0;
+  return `
+  <div class="page-head"><div><h1>Relatório semanal</h1><div class="sub">Últimos 7 dias (${fmtDateBR(days[0])} – ${fmtDateBR(days[6])}) · Pedidos Site + Personalizados</div></div></div>
+  <div class="stats">
+    <div class="ticket primary"><div class="lab">Vendas fechadas</div><div class="val mono">${tv}</div><div class="meta">site + personalizados</div></div>
+    <div class="ticket green"><div class="lab">Leads convertidos</div><div class="val mono">${tc}</div><div class="meta">de ${tr} recebidos</div></div>
+    <div class="ticket red"><div class="lab">Sem resposta</div><div class="val mono">${ts}</div><div class="meta">precisam follow-up</div></div>
+    <div class="ticket amber"><div class="lab">Taxa de conversão</div><div class="val mono">${taxa}%</div><div class="meta">convertidos / recebidos</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:18px;"><h3>Vendas por canal — dia a dia</h3>${svgChart(labels,[{name:'Site',color:'#2F6690',values:vendasSite},{name:'Personalizados',color:'#1F4B43',values:vendasPerson}])}</div>
+  <div class="panel"><h3>Leads por dia</h3>${svgChart(labels,[{name:'Convertidos',color:'#3C8361',values:conv},{name:'Sem resposta',color:'#B5402E',values:semR}])}</div>`;
+}
+function svgChart(labels,series){
+  const W=540,H=180,pb=22,pt=14;
+  const gw=W/labels.length,gap=4;
+  const bw=(gw-gap*(series.length+1))/series.length;
+  const mx=Math.max(1,...series.flatMap(s=>s.values));
+  let out='';
+  labels.forEach((lb,i)=>{
+    series.forEach((s,si)=>{
+      const v=s.values[i]||0;
+      const bh=(v/mx)*(H-pb-pt);
+      const x=i*gw+gap+si*(bw+gap);
+      const y=H-pb-bh;
+      out+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh,0).toFixed(1)}" rx="3" fill="${s.color}"/>`;
+      if(v>0)out+=`<text x="${(x+bw/2).toFixed(1)}" y="${(y-4).toFixed(1)}" font-size="9" text-anchor="middle" fill="#5C6864" font-family="JetBrains Mono">${v}</text>`;
+    });
+    out+=`<text x="${(i*gw+gw/2).toFixed(1)}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="#5C6864" font-family="Inter">${lb}</text>`;
+  });
+  const leg=series.map(s=>`<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name}</span>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${out}</svg><div class="legend-row">${leg}</div>`;
+}
+
+/* ---- Ações da semana (por dias do mês) ---- */
+function offsetAcoesMes(delta){const[y,m]=acoesMes.split('-').map(Number);const d=new Date(y,m-1+delta,1);acoesMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();}
+function getMonthDays(mk){
+  const[y,m]=mk.split('-').map(Number);
+  const last=new Date(y,m,0).getDate();
+  const days=[];
+  for(let d=1;d<=last;d++)days.push(mk+'-'+String(d).padStart(2,'0'));
+  return days;
+}
+function renderAcoes(){
+  const mk=acoesMes;
+  const days=getMonthDays(mk);
+  const ml=new Date(mk+'-15').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const tk=todayKey();
+  const isCur=mk===monthKey();
+  return `
+  <div class="page-head"><div><h1>Ações da semana</h1><div class="sub">Planeje a ação comercial de cada dia do mês</div></div></div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+    <button class="btn ghost small" onclick="offsetAcoesMes(-1)" style="font-size:18px;padding:6px 14px;">←</button>
+    <div style="font-size:18px;font-weight:700;min-width:180px;text-align:center;">${ml.charAt(0).toUpperCase()+ml.slice(1)}</div>
+    <button class="btn ghost small" onclick="offsetAcoesMes(1)" style="font-size:18px;padding:6px 14px;">→</button>
+    ${isCur?'<span class="badge green">mês atual</span>':mk>monthKey()?'<span class="badge blue">mês futuro</span>':'<span class="badge amber">mês anterior</span>'}
+  </div>
+  <div class="week-grid">${days.map(d=>{
+    const isToday=d===tk;
+    const wd=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
+    const wdCap=wd.charAt(0).toUpperCase()+wd.slice(1);
+    return `<div class="day-card" style="${isToday?'border:1.5px solid var(--primary);':''}">
+      <div class="dname">${wdCap}, ${fmtDateBR(d)}${isToday?' <span class="tag">hoje</span>':''}</div>
+      <textarea placeholder="Ex: follow-up leads, postar promoção..." onchange="updateDayAction('${d}',this.value)">${state.dayActions[d]||''}</textarea>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+/* ---- Metas ---- */
+function offsetMes(delta){const[y,m]=metasMes.split('-').map(Number);const d=new Date(y,m-1+delta,1);metasMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();}
+function getWeeks(mk){
+  const[y,m]=mk.split('-').map(Number);
+  const first=new Date(y,m-1,1),last=new Date(y,m,0);
+  const weeks=[];let cur=new Date(first),n=1;
+  while(cur<=last){
+    const s=new Date(cur),e=new Date(cur);
+    e.setDate(e.getDate()+6);
+    if(e>last)e.setTime(last.getTime());
+    weeks.push({num:n,start:s.toISOString().slice(0,10),end:e.toISOString().slice(0,10)});
+    cur.setDate(cur.getDate()+7);n++;
+  }
+  return weeks;
+}
+function renderMetas(){
+  const mk=metasMes,meta=state.metas[mk]||{},mMin=meta.minima||0,mOver=meta.over||0;
+  const sems=getWeeks(mk),ns=sems.length;
+  const sMin=mMin>0?Math.ceil(mMin/ns):0,sOver=mOver>0?Math.ceil(mOver/ns):0;
+  const ml=new Date(mk+'-15').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const monthOrders=(state.extraOrders||[]).filter(o=>(o.dataPedido||'').slice(0,7)===mk);
+  const tot=monthOrders.reduce((s,o)=>s+(o.valor||0),0);
+  const pMin=mMin>0?Math.min(100,Math.round((tot/mMin)*100)):0;
+  const pOver=mOver>0?Math.min(100,Math.round((tot/mOver)*100)):0;
+  const aMin=tot>=mMin&&mMin>0,aOver=tot>=mOver&&mOver>0;
+  const tk=todayKey();
+  const isCur=mk===monthKey();
+  const semsHtml=sems.map(s=>{
+    const ped=(state.extraOrders||[]).filter(o=>o.dataPedido>=s.start&&o.dataPedido<=s.end);
+    const t=ped.reduce((sum,o)=>sum+(o.valor||0),0);
+    const pm=sMin>0?Math.min(100,Math.round((t/sMin)*100)):0;
+    const po=sOver>0?Math.min(100,Math.round((t/sOver)*100)):0;
+    const cor=t>=sOver&&sOver>0?'green':t>=sMin&&sMin>0?'amber':'red';
+    const isCw=tk>=s.start&&tk<=s.end;
+    return `<div style="background:var(--surface);border:1.5px solid ${isCw?'var(--primary)':'var(--line)'};border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:6px;">
+        <div><span style="font-weight:700;font-size:14px;">Semana ${s.num}</span>${isCw?' <span class="badge blue" style="margin-left:8px">semana atual</span>':''}<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">${fmtDateBR(s.start)} – ${fmtDateBR(s.end)}</div></div>
+        <div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700;color:var(--${cor})">${fmtMoney(t)}</div><div style="font-size:11px;color:var(--ink-soft)">${ped.length} pedido${ped.length!==1?'s':''}</div></div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px"><span style="color:var(--ink-soft)">Meta mínima semanal</span><span class="mono" style="font-weight:600">${fmtMoney(sMin)}</span></div>
+        <div style="background:var(--bg);border-radius:8px;height:8px;overflow:hidden"><div style="width:${pm}%;height:100%;background:${pm>=100?'var(--green)':'var(--amber)'};border-radius:8px"></div></div>
+        <div style="font-size:10.5px;color:var(--ink-soft);margin-top:3px;text-align:right">${pm}%</div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px"><span style="color:var(--ink-soft)">Meta over semanal</span><span class="mono" style="font-weight:600">${fmtMoney(sOver)}</span></div>
+        <div style="background:var(--bg);border-radius:8px;height:8px;overflow:hidden"><div style="width:${po}%;height:100%;background:${po>=100?'var(--green)':'var(--blue)'};border-radius:8px"></div></div>
+        <div style="font-size:10.5px;color:var(--ink-soft);margin-top:3px;text-align:right">${po}%</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="page-head"><div><h1>Metas do mês</h1></div><div class="live"><span class="d"></span>Tempo real</div></div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+    <button class="btn ghost small" onclick="offsetMes(-1)" style="font-size:18px;padding:6px 14px;">←</button>
+    <div style="font-size:18px;font-weight:700;min-width:180px;text-align:center;">${ml.charAt(0).toUpperCase()+ml.slice(1)}</div>
+    <button class="btn ghost small" onclick="offsetMes(1)" ${mk>=(new Date().getFullYear()+'-12')?'disabled style="opacity:0.35;cursor:default;"':''} style="font-size:18px;padding:6px 14px;">→</button>
+    ${isCur?'<span class="badge green">mês atual</span>':mk>monthKey()?'<span class="badge blue">mês futuro</span>':'<span class="badge amber">mês anterior</span>'}
+  </div>
+  <div class="card" style="max-width:500px;margin-bottom:28px;">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Definir metas — ${ml}</div>
+    <div class="field-row">
+      <div class="field"><label>Meta mínima (R$)</label><input type="number" id="m-min" min="0" step="100" placeholder="Ex: 5000" value="${mMin||''}"></div>
+      <div class="field"><label>Meta over (R$)</label><input type="number" id="m-over" min="0" step="100" placeholder="Ex: 8000" value="${mOver||''}"></div>
+    </div>
+    <button class="btn" type="button" onclick="salvarMetas()">Salvar metas</button>
+  </div>
+  ${mMin===0&&mOver===0?'<div class="panel"><div class="empty">Defina as metas acima para ver o acompanhamento.</div></div>':`
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:22px;">
+    <div class="ticket ${aMin?'green':'amber'}"><div class="lab">Meta mínima</div><div class="val mono">${fmtMoney(mMin)}</div><div class="meta">${fmtMoney(tot)} realizados · ${pMin}%</div></div>
+    <div class="ticket ${aOver?'green':'blue'}"><div class="lab">Meta over</div><div class="val mono">${fmtMoney(mOver)}</div><div class="meta">${fmtMoney(tot)} realizados · ${pOver}%</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:22px;">
+    <div style="font-size:13.5px;font-weight:700;margin-bottom:14px;">Progresso mensal</div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span>Meta mínima</span><span class="mono">${pMin}%</span></div>
+      <div style="background:var(--bg);border-radius:8px;height:10px;overflow:hidden"><div style="width:${pMin}%;height:100%;background:${aMin?'var(--green)':'var(--amber)'};border-radius:8px"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span>Meta over</span><span class="mono">${pOver}%</span></div>
+      <div style="background:var(--bg);border-radius:8px;height:10px;overflow:hidden"><div style="width:${pOver}%;height:100%;background:${aOver?'var(--green)':'var(--blue)'};border-radius:8px"></div></div>
+    </div>
+  </div>
+  <div style="font-size:14px;font-weight:700;margin-bottom:14px;">${ns} semanas — metas divididas automaticamente</div>
+  ${semsHtml}`}`;
+}
+function salvarMetas(){
+  const mk=metasMes;
+  if(!state.metas[mk])state.metas[mk]={};
+  state.metas[mk].minima=Number(document.getElementById('m-min').value)||0;
+  state.metas[mk].over=Number(document.getElementById('m-over').value)||0;
+  saveData();render();showToast('Metas salvas! Divididas em '+getWeeks(mk).length+' semanas.');
+}
+
+/* ---- Pedidos Site / Personalizados (unificado) ---- */
+function renderPedidos(){
+  const orders=state.extraOrders||[];
+  const byTipo=o=>exTp==='todos'?true:o.tipo===exTp;
+  const byStatus=o=>exSt==='todos'?true:(exSt==='entregue'?o.statusEntrega==='entregue':o.statusEntrega!=='entregue');
+  const filtered=orders.filter(byTipo).filter(byStatus).sort((a,b)=>(a.dataEntrega||'').localeCompare(b.dataEntrega||''));
+  const tk=todayKey();
+  const ed=editingExtraId?state.extraOrders.find(o=>o.id===editingExtraId):null;
+
+  const tipoBadge=t=>t==='site'?'<span class="badge blue">Site</span>':'<span class="badge amber">Personalizado</span>';
+  const canalBadge=c=>c==='whatsapp'?'<span class="badge green" style="font-size:10px">WhatsApp</span>':'<span class="badge blue" style="font-size:10px">Site</span>';
+  const sepCell=o=>o.separacao==='ok'
+    ?'<span class="badge green">OK ✓</span>'
+    :`<div><input class="motivo-input" placeholder="o que falta..." value="${(o.itensEmFalta||'').replace(/"/g,'&quot;')}" onchange="updateExtraField('${o.id}','itensEmFalta',this.value)" style="margin-bottom:5px"><button class="btn small" onclick="setExtraField('${o.id}','separacao','ok')">Marcar OK</button></div>`;
+  const pagCell=o=>o.pagamento==='pago'
+    ?'<span class="badge green">Pago</span>'
+    :`<span class="badge red" style="display:block;margin-bottom:4px">Pendente</span><button class="btn small" onclick="setExtraField('${o.id}','pagamento','pago')">Receber</button>`;
+  const entCell=o=>o.statusEntrega==='entregue'
+    ?`<span class="badge green" style="display:block;margin-bottom:4px">Entregue ✓</span><button class="btn small ghost" onclick="setExtraField('${o.id}','statusEntrega','pendente')">Reabrir</button>`
+    :`<button class="btn small" onclick="setExtraField('${o.id}','statusEntrega','entregue')">Marcar entregue</button>`;
+
+  return `
+  <div class="page-head"><div><h1>Pedidos Site / Personalizados</h1><div class="sub">Lançar e acompanhar pedidos do site e personalizados no mesmo lugar</div></div></div>
+  <div class="card" style="margin-bottom:28px;${ed?'border-color:var(--primary);':''}">
+    ${ed?`<div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:14px;">✎ Editando pedido de ${ed.cliente}</div>`:''}
+    <div class="field"><label>Tipo de pedido</label>
+      <div style="display:flex;gap:10px;margin-top:2px">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:10px 14px;border:1px solid var(--line);border-radius:9px;flex:1;font-weight:500" id="ex-slb">
+          <input type="radio" name="ex-tipo" value="site" ${(!ed||ed.tipo==='site')?'checked':''} onchange="hlTipo()"> Site
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:10px 14px;border:1px solid var(--line);border-radius:9px;flex:1;font-weight:500" id="ex-plb">
+          <input type="radio" name="ex-tipo" value="personalizado" ${ed&&ed.tipo==='personalizado'?'checked':''} onchange="hlTipo()"> Personalizado
+        </label>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Nome do cliente</label><input type="text" id="ex-cliente" placeholder="Ex: João Silva" value="${ed?ed.cliente.replace(/"/g,'&quot;'):''}"></div>
+      <div class="field"><label>Cidade</label><input type="text" id="ex-cidade" placeholder="Ex: São Paulo" value="${ed&&ed.cidade?ed.cidade.replace(/"/g,'&quot;'):''}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Data do pedido</label><input type="date" id="ex-dpedido" value="${ed?ed.dataPedido:tk}"></div>
+      <div class="field"><label>Data de entrega</label><input type="date" id="ex-dentrega" value="${ed?ed.dataEntrega:''}"></div>
+    </div>
+    <div class="field"><label>Canal de venda</label>
+      <div style="display:flex;gap:10px;margin-top:2px">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:10px 14px;border:1px solid var(--line);border-radius:9px;flex:1;font-weight:500" id="ex-wlb">
+          <input type="radio" name="ex-canal" value="whatsapp" ${(!ed||ed.canal==='whatsapp')?'checked':''} onchange="hlCanal()"> WhatsApp
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:10px 14px;border:1px solid var(--line);border-radius:9px;flex:1;font-weight:500" id="ex-clb">
+          <input type="radio" name="ex-canal" value="site" ${ed&&ed.canal==='site'?'checked':''} onchange="hlCanal()"> Site
+        </label>
+      </div>
+    </div>
+    <div class="field" id="ex-vendedor-wrap"><label>Vendedor que fechou (WhatsApp)</label><input type="text" id="ex-vendedor" placeholder="Ex: Ana, Carlos..." value="${ed&&ed.vendedor?ed.vendedor.replace(/"/g,'&quot;'):''}"></div>
+    <div class="field-row">
+      <div class="field"><label>Valor (R$)</label><input type="number" id="ex-valor" min="0" step="0.01" placeholder="Ex: 120.00" value="${ed?ed.valor:''}"></div>
+      <div class="field"><label>Pagamento</label><select id="ex-pag">
+        <option value="pago" ${(!ed||ed.pagamento==='pago')?'selected':''}>Pago</option>
+        <option value="pendente" ${ed&&ed.pagamento==='pendente'?'selected':''}>Pendente</option>
+      </select></div>
+    </div>
+    <button class="btn" type="button" onclick="handleExtraOrder()">${ed?'Salvar alterações':'Lançar pedido'}</button>
+    ${ed?`<button class="btn ghost" type="button" onclick="cancelEditExtra()" style="margin-left:8px;">Cancelar</button>`:''}
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn ${exSt==='pendente'?'active':''}" onclick="setExSt('pendente')">Não entregues</button>
+    <button class="filter-btn ${exSt==='entregue'?'active':''}" onclick="setExSt('entregue')">Entregues</button>
+    <button class="filter-btn ${exSt==='todos'?'active':''}" onclick="setExSt('todos')">Todos</button>
+  </div>
+  <div class="filters">
+    <button class="filter-btn ${exTp==='todos'?'active':''}" onclick="setExTp('todos')">Todos os tipos</button>
+    <button class="filter-btn ${exTp==='site'?'active':''}" onclick="setExTp('site')">Site</button>
+    <button class="filter-btn ${exTp==='personalizado'?'active':''}" onclick="setExTp('personalizado')">Personalizado</button>
+  </div>
+
+  <div style="font-size:14px;font-weight:700;margin-bottom:12px;">Pedidos (${filtered.length} de ${orders.length})</div>
+
+  ${filtered.length===0?'<div class="panel"><div class="empty">Nenhum pedido nesta visualização.</div></div>':`
+  <table>
+    <thead><tr><th>Cliente</th><th>Cidade</th><th>Tipo</th><th>Canal</th><th>Pedido</th><th>Entrega</th><th>Separação</th><th>Pagamento</th><th>Entrega</th><th></th></tr></thead>
+    <tbody>${filtered.map(o=>`<tr>
+      <td style="font-weight:600">${o.cliente}${o.canal==='whatsapp'&&o.vendedor?`<div style="font-size:11px;font-weight:400;color:var(--ink-soft);margin-top:2px">👤 ${o.vendedor}</div>`:''}</td>
+      <td>${o.cidade||'—'}</td>
+      <td>${tipoBadge(o.tipo)}</td>
+      <td>${canalBadge(o.canal)}</td>
+      <td>${fmtDateBR(o.dataPedido)}</td>
+      <td class="${o.dataEntrega<tk&&o.statusEntrega!=='entregue'?'overdue':''}">${fmtDateBR(o.dataEntrega)}${o.dataEntrega<tk&&o.statusEntrega!=='entregue'?' ⚠':''}</td>
+      <td>${sepCell(o)}</td>
+      <td>${pagCell(o)}</td>
+      <td>${entCell(o)}</td>
+      <td style="white-space:nowrap"><button class="btn small ghost" onclick="editExtraOrder('${o.id}')">Editar</button> <button class="btn small ghost" style="border-color:var(--red);color:var(--red)" onclick="deleteExtraOrder('${o.id}')">Apagar</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`}`;
+}
+function hlTipo(){
+  const sl=document.getElementById('ex-slb'),pl=document.getElementById('ex-plb');
+  const tc=document.querySelector('input[name="ex-tipo"]:checked');
+  const isSite=tc&&tc.value==='site';
+  if(sl)sl.style.borderColor=isSite?'var(--primary)':'var(--line)';
+  if(pl)pl.style.borderColor=!isSite?'var(--primary)':'var(--line)';
+}
+function hlCanal(){
+  const wl=document.getElementById('ex-wlb'),cl=document.getElementById('ex-clb');
+  const wc=document.querySelector('input[name="ex-canal"]:checked');
+  const isWhats=wc&&wc.value==='whatsapp';
+  if(wl)wl.style.borderColor=isWhats?'var(--primary)':'var(--line)';
+  if(cl)cl.style.borderColor=!isWhats?'var(--primary)':'var(--line)';
+  const vw=document.getElementById('ex-vendedor-wrap');
+  if(vw)vw.style.display=isWhats?'block':'none';
+}
+function setExSt(v){exSt=v;render();}
+function setExTp(v){exTp=v;render();}
+function editExtraOrder(id){editingExtraId=id;render();window.scrollTo({top:0,behavior:'smooth'});}
+function cancelEditExtra(){editingExtraId=null;render();}
+function handleExtraOrder(){
+  const c=document.getElementById('ex-cliente').value;
+  const cidade=document.getElementById('ex-cidade').value;
+  const de=document.getElementById('ex-dentrega').value;
+  if(!c.trim()||!de){showToast('Preencha o nome do cliente e a data de entrega.');return;}
+  const tipo=(document.querySelector('input[name="ex-tipo"]:checked')||{}).value||'site';
+  const canal=(document.querySelector('input[name="ex-canal"]:checked')||{}).value||'whatsapp';
+  const vendedor=canal==='whatsapp'?(document.getElementById('ex-vendedor').value||'').trim():'';
+  const dp=document.getElementById('ex-dpedido').value||todayKey();
+  const valor=document.getElementById('ex-valor').value;
+  const pagamento=document.getElementById('ex-pag').value;
+  if(editingExtraId){
+    const o=state.extraOrders.find(o=>o.id===editingExtraId);
+    if(!o){editingExtraId=null;render();return;}
+    o.tipo=tipo;o.cliente=c.trim();o.cidade=cidade.trim();o.canal=canal;o.vendedor=vendedor;o.dataPedido=dp;o.dataEntrega=de;o.valor=Number(valor||0);o.pagamento=pagamento;
+    editingExtraId=null;saveData();render();showToast('Pedido atualizado!');
+    return;
+  }
+  addExtraOrder({tipo,cliente:c,cidade,canal,vendedor,dataPedido:dp,dataEntrega:de,pagamento,valor});
+}
+
+/* ---- Orçamentos de Personalizados (Clientes > Receitas > Pedidos) ---- */
+const PROTEINAS=[{k:'frango',l:'Frango'},{k:'suino',l:'Suíno'},{k:'bovino',l:'Bovino'},{k:'peixe',l:'Peixe'}];
+function calcCustoOrc(precos,d){
+  return (Number(d.carboidratos_g)||0)*(precos.carboidratos||0)
+       + (Number(d.legumes_g)||0)*(precos.legumes||0)
+       + (Number(d.leguminosas_g)||0)*(precos.leguminosas||0)
+       + (Number(d.proteina_g)||0)*(precos[d.proteina]||0)
+       + (Number(precos.embalagem)||0);
+}
+function calcVendaOrc(custo){const pct=(state.precos.cmvPercent||25)/100;return custo>0?custo/pct:0;}
+
+/* fluxo de senha (sem prompt()/alert() do navegador, para funcionar em qualquer ambiente) */
+let cmvLoginStep=null; // null | 'ask' | 'create1' | 'create2'
+let cmvChangeStep=null; // null | 'new1' | 'new2'
+let cmvTempSenha='';
+let cmvLoginErro='';
+function unlockCmvPanel(){cmvLoginErro='';cmvLoginStep=state.painelCustoSenha?'ask':'create1';render();focusCmvInput();}
+function cancelCmvLogin(){cmvLoginStep=null;cmvTempSenha='';cmvLoginErro='';render();}
+function focusCmvInput(){setTimeout(()=>{const el=document.querySelector('.cmv-login-input');if(el)el.focus();},30);}
+function submitCmvAsk(){
+  const v=document.getElementById('cmv-ask-input').value;
+  if(v&&v===state.painelCustoSenha){cmvUnlocked=true;cmvLoginStep=null;cmvLoginErro='';render();showToast('Configurações desbloqueadas.');}
+  else{cmvLoginErro='Senha incorreta. Tente novamente.';render();focusCmvInput();}
+}
+function cmvCreateStep2(){
+  const v=document.getElementById('cmv-create1-input').value;
+  if(!v){cmvLoginErro='Digite uma senha.';render();return;}
+  cmvTempSenha=v;cmvLoginStep='create2';cmvLoginErro='';render();focusCmvInput();
+}
+function cmvCreateFinish(){
+  const v=document.getElementById('cmv-create2-input').value;
+  if(v!==cmvTempSenha){cmvLoginErro='As senhas não conferem. Digite a senha novamente.';cmvLoginStep='create1';cmvTempSenha='';render();focusCmvInput();return;}
+  state.painelCustoSenha=v;cmvTempSenha='';cmvLoginStep=null;cmvUnlocked=true;cmvLoginErro='';saveData();render();showToast('Senha criada! Configurações desbloqueadas.');
+}
+function lockCmvPanel(){cmvUnlocked=false;cmvChangeStep=null;render();}
+function startChangeSenha(){cmvChangeStep='new1';cmvLoginErro='';render();focusCmvInput();}
+function cancelChangeSenha(){cmvChangeStep=null;cmvTempSenha='';cmvLoginErro='';render();}
+function cmvChangeStep2(){
+  const v=document.getElementById('cmv-change1-input').value;
+  if(!v){cmvLoginErro='Digite a nova senha.';render();return;}
+  cmvTempSenha=v;cmvChangeStep='new2';cmvLoginErro='';render();focusCmvInput();
+}
+function cmvChangeFinish(){
+  const v=document.getElementById('cmv-change2-input').value;
+  if(v!==cmvTempSenha){cmvLoginErro='As senhas não conferem. Tente novamente.';cmvChangeStep='new1';cmvTempSenha='';render();focusCmvInput();return;}
+  state.painelCustoSenha=v;cmvTempSenha='';cmvChangeStep=null;cmvLoginErro='';saveData();render();showToast('Senha alterada com sucesso.');
+}
+function salvarPrecos(){
+  ['carboidratos','legumes','leguminosas','frango','suino','bovino','peixe','embalagem','cmvPercent'].forEach(c=>{
+    const el=document.getElementById('pr-'+c);
+    if(el)state.precos[c]=Number(el.value)||0;
+  });
+  saveData();render();showToast('Preços atualizados!');
+}
+
+/* ---- Clientes ---- */
+function proximoCodigoCliente(){
+  state.proximoCodigoCliente=(state.proximoCodigoCliente||0)+1;
+  return 'C'+String(state.proximoCodigoCliente).padStart(3,'0');
+}
+function handleNovoCliente(){
+  const el=document.getElementById('oc-novo-nome');
+  const nome=el.value;
+  if(!nome.trim()){showToast('Digite o nome do cliente.');return;}
+  const c={id:uid(),codigo:proximoCodigoCliente(),nome:nome.trim(),criadoEm:new Date().toISOString()};
+  state.clientesOrc.unshift(c);
+  saveData();
+  orcClienteSelecionado=c.id;
+  render();
+  showToast('Cliente '+c.codigo+' criado!');
+}
+function abrirCliente(id){orcClienteSelecionado=id;editingReceitaId=null;render();window.scrollTo({top:0,behavior:'smooth'});}
+function voltarClientes(){orcClienteSelecionado=null;editingReceitaId=null;render();}
+function setBuscaCliente(v){orcBuscaCliente=v;render();}
+function deleteCliente(id){askConfirm('Apagar este cliente, junto com todas as receitas e pedidos salvos dele? Essa ação não pode ser desfeita.','deleteCliente',id);}
+function deleteClienteConfirmed(id){
+  state.clientesOrc=state.clientesOrc.filter(c=>c.id!==id);
+  state.receitasOrc=state.receitasOrc.filter(r=>r.clienteId!==id);
+  state.pedidosOrc=state.pedidosOrc.filter(p=>p.clienteId!==id);
+  if(orcClienteSelecionado===id)orcClienteSelecionado=null;
+  saveData();render();showToast('Cliente apagado.');
+}
+
+/* ---- Receitas (Refeição + Proteína, com valor unitário salvo) ---- */
+function calcPreviewReceita(){
+  const d={
+    carboidratos_g:document.getElementById('r-carb')?.value,
+    legumes_g:document.getElementById('r-leg')?.value,
+    leguminosas_g:document.getElementById('r-legum')?.value,
+    proteina:document.getElementById('r-proteina')?.value,
+    proteina_g:document.getElementById('r-proteina-g')?.value
+  };
+  const custo=calcCustoOrc(state.precos,d);
+  const venda=calcVendaOrc(custo);
+  const elC=document.getElementById('r-prev-custo');
+  const elV=document.getElementById('r-prev-venda');
+  if(elC)elC.textContent=fmtMoney(custo);
+  if(elV)elV.textContent=fmtMoney(venda);
+}
+function editReceita(id){editingReceitaId=id;render();window.scrollTo({top:0,behavior:'smooth'});}
+function cancelEditReceita(){editingReceitaId=null;render();}
+function deleteReceita(id){askConfirm('Apagar esta receita salva?','deleteReceita',id);}
+function deleteReceitaConfirmed(id){state.receitasOrc=state.receitasOrc.filter(r=>r.id!==id);saveData();render();showToast('Receita apagada.');}
+function handleReceita(){
+  if(!orcClienteSelecionado)return;
+  const d={
+    refeicao:document.getElementById('r-refeicao').value,
+    proteina:document.getElementById('r-proteina').value,
+    carboidratos_g:document.getElementById('r-carb').value,
+    legumes_g:document.getElementById('r-leg').value,
+    leguminosas_g:document.getElementById('r-legum').value,
+    proteina_g:document.getElementById('r-proteina-g').value
+  };
+  const custo=calcCustoOrc(state.precos,d);
+  const venda=calcVendaOrc(custo);
+  if(editingReceitaId){
+    const r=state.receitasOrc.find(r=>r.id===editingReceitaId);
+    if(!r){editingReceitaId=null;render();return;}
+    r.refeicao=d.refeicao;r.proteina=d.proteina;r.carboidratos_g=Number(d.carboidratos_g)||0;r.legumes_g=Number(d.legumes_g)||0;r.leguminosas_g=Number(d.leguminosas_g)||0;r.proteina_g=Number(d.proteina_g)||0;r.custo=custo;r.venda=venda;r.atualizadoEm=new Date().toISOString();
+    editingReceitaId=null;saveData();render();showToast('Receita atualizada!');
+    return;
+  }
+  state.receitasOrc.unshift({id:uid(),clienteId:orcClienteSelecionado,refeicao:d.refeicao,proteina:d.proteina,carboidratos_g:Number(d.carboidratos_g)||0,legumes_g:Number(d.legumes_g)||0,leguminosas_g:Number(d.leguminosas_g)||0,proteina_g:Number(d.proteina_g)||0,custo,venda,criadoEm:new Date().toISOString(),atualizadoEm:new Date().toISOString()});
+  saveData();render();showToast('Receita salva!');
+}
+
+/* ---- Gerar pedido (combina quantidades das receitas do cliente) ---- */
+function calcPedidoTotal(){
+  const receitas=state.receitasOrc.filter(r=>r.clienteId===orcClienteSelecionado);
+  let total=0;
+  receitas.forEach(r=>{
+    const el=document.getElementById('qtd-'+r.id);
+    const qtd=Number(el?.value)||0;
+    const sub=qtd*r.venda;
+    const subEl=document.getElementById('sub-'+r.id);
+    if(subEl)subEl.textContent=fmtMoney(sub);
+    total+=sub;
+  });
+  const totalEl=document.getElementById('pedido-total');
+  if(totalEl)totalEl.textContent=fmtMoney(total);
+}
+function salvarPedidoCliente(){
+  const receitas=state.receitasOrc.filter(r=>r.clienteId===orcClienteSelecionado);
+  const itens=[];
+  let total=0;
+  receitas.forEach(r=>{
+    const el=document.getElementById('qtd-'+r.id);
+    const qtd=Number(el?.value)||0;
+    if(qtd>0){
+      const subtotal=qtd*r.venda;
+      itens.push({receitaId:r.id,refeicao:r.refeicao,proteina:r.proteina,quantidade:qtd,vendaUnit:r.venda,subtotal});
+      total+=subtotal;
+    }
+  });
+  if(itens.length===0){showToast('Informe a quantidade de pelo menos um item.');return;}
+  state.pedidosOrc.unshift({id:uid(),clienteId:orcClienteSelecionado,itens,total,dataPedido:todayKey(),criadoEm:new Date().toISOString()});
+  saveData();render();showToast('Pedido salvo! Total: '+fmtMoney(total));
+}
+function deletePedidoOrc(id){askConfirm('Apagar este pedido salvo?','deletePedidoOrc',id);}
+function deletePedidoOrcConfirmed(id){state.pedidosOrc=state.pedidosOrc.filter(p=>p.id!==id);saveData();render();showToast('Pedido apagado.');}
+function repetirPedidoOrc(id){
+  const ped=state.pedidosOrc.find(p=>p.id===id);
+  if(!ped)return;
+  ped.itens.forEach(it=>{
+    const el=document.getElementById('qtd-'+it.receitaId);
+    if(el)el.value=it.quantidade;
+  });
+  calcPedidoTotal();
+  showToast('Quantidades preenchidas — ajuste se precisar e clique em Salvar pedido.');
+}
+
+function renderOrcamentos(){
+  if(orcClienteSelecionado)return renderClienteDetalhe();
+  return renderListaClientes();
+}
+
+function renderListaClientes(){
+  const pr=state.precos;
+  const busca=orcBuscaCliente.trim().toLowerCase();
+  const clientes=(state.clientesOrc||[]).filter(c=>!busca||c.nome.toLowerCase().includes(busca)||c.codigo.toLowerCase().includes(busca)).sort((a,b)=>a.nome.localeCompare(b.nome));
+  return `
+  <div class="page-head"><div><h1>Orçamentos de Personalizados</h1><div class="sub">Cadastre o cliente, salve as receitas dele e gere pedidos combinando as quantidades</div></div></div>
+
+  ${cmvUnlocked?`
+  <div class="panel" style="margin-bottom:22px;border-color:var(--primary);">
+    <h3>🔓 Preços por grama e CMV (área restrita) <span style="display:flex;gap:8px;">
+      <button class="btn small ghost" type="button" onclick="startChangeSenha()">Alterar senha</button>
+      <button class="btn small ghost" type="button" onclick="lockCmvPanel()">Ocultar</button>
+    </span></h3>
+    ${cmvChangeStep==='new1'?`
+    <div style="background:var(--bg);border-radius:10px;padding:14px 16px;margin-bottom:14px;max-width:340px;">
+      <div class="field" style="margin-bottom:8px"><label>Nova senha</label><input type="password" class="cmv-login-input" id="cmv-change1-input" placeholder="Digite a nova senha" onkeydown="if(event.key==='Enter')cmvChangeStep2()"></div>
+      ${cmvLoginErro?`<div style="color:var(--red);font-size:12px;margin-bottom:8px;">${cmvLoginErro}</div>`:''}
+      <button class="btn small" type="button" onclick="cmvChangeStep2()">Continuar</button>
+      <button class="btn small ghost" type="button" onclick="cancelChangeSenha()">Cancelar</button>
+    </div>`:''}
+    ${cmvChangeStep==='new2'?`
+    <div style="background:var(--bg);border-radius:10px;padding:14px 16px;margin-bottom:14px;max-width:340px;">
+      <div class="field" style="margin-bottom:8px"><label>Confirme a nova senha</label><input type="password" class="cmv-login-input" id="cmv-change2-input" placeholder="Digite novamente" onkeydown="if(event.key==='Enter')cmvChangeFinish()"></div>
+      ${cmvLoginErro?`<div style="color:var(--red);font-size:12px;margin-bottom:8px;">${cmvLoginErro}</div>`:''}
+      <button class="btn small" type="button" onclick="cmvChangeFinish()">Salvar nova senha</button>
+      <button class="btn small ghost" type="button" onclick="cancelChangeSenha()">Cancelar</button>
+    </div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;">
+      <div class="field" style="margin-bottom:0"><label>Carboidratos (g)</label><input type="number" id="pr-carboidratos" min="0" step="0.001" value="${pr.carboidratos||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Legumes (g)</label><input type="number" id="pr-legumes" min="0" step="0.001" value="${pr.legumes||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Leguminosas (g)</label><input type="number" id="pr-leguminosas" min="0" step="0.001" value="${pr.leguminosas||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Embalagem (unid.)</label><input type="number" id="pr-embalagem" min="0" step="0.01" value="${pr.embalagem||0}"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;">
+      <div class="field" style="margin-bottom:0"><label>Frango (g)</label><input type="number" id="pr-frango" min="0" step="0.001" value="${pr.frango||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Suíno (g)</label><input type="number" id="pr-suino" min="0" step="0.001" value="${pr.suino||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Bovino (g)</label><input type="number" id="pr-bovino" min="0" step="0.001" value="${pr.bovino||0}"></div>
+      <div class="field" style="margin-bottom:0"><label>Peixe (g)</label><input type="number" id="pr-peixe" min="0" step="0.001" value="${pr.peixe||0}"></div>
+    </div>
+    <div style="max-width:260px;margin-bottom:14px;">
+      <div class="field" style="margin-bottom:0"><label>CMV desejado (%) — custo em relação ao valor de venda</label><input type="number" id="pr-cmvPercent" min="1" max="99" step="1" value="${pr.cmvPercent||25}"></div>
+    </div>
+    <button class="btn" type="button" onclick="salvarPrecos()">Salvar preços</button>
+  </div>`:`
+  <div class="panel" style="margin-bottom:22px;">
+    ${!cmvLoginStep?`
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:13px;color:var(--ink-soft);">🔒 Preço por grama, embalagem e CMV ficam numa área protegida por senha.</div>
+      <button class="btn small" type="button" onclick="unlockCmvPanel()">Desbloquear configurações</button>
+    </div>`:''}
+    ${cmvLoginStep==='ask'?`
+    <div style="max-width:340px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">🔒 Digite a senha para acessar</div>
+      <div class="field" style="margin-bottom:8px"><input type="password" class="cmv-login-input" id="cmv-ask-input" placeholder="Senha" onkeydown="if(event.key==='Enter')submitCmvAsk()"></div>
+      ${cmvLoginErro?`<div style="color:var(--red);font-size:12px;margin-bottom:8px;">${cmvLoginErro}</div>`:''}
+      <button class="btn small" type="button" onclick="submitCmvAsk()">Entrar</button>
+      <button class="btn small ghost" type="button" onclick="cancelCmvLogin()">Cancelar</button>
+    </div>`:''}
+    ${cmvLoginStep==='create1'?`
+    <div style="max-width:340px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">🔒 Primeiro acesso: crie uma senha para proteger essa área</div>
+      <div class="field" style="margin-bottom:8px"><input type="password" class="cmv-login-input" id="cmv-create1-input" placeholder="Crie uma senha" onkeydown="if(event.key==='Enter')cmvCreateStep2()"></div>
+      ${cmvLoginErro?`<div style="color:var(--red);font-size:12px;margin-bottom:8px;">${cmvLoginErro}</div>`:''}
+      <button class="btn small" type="button" onclick="cmvCreateStep2()">Continuar</button>
+      <button class="btn small ghost" type="button" onclick="cancelCmvLogin()">Cancelar</button>
+    </div>`:''}
+    ${cmvLoginStep==='create2'?`
+    <div style="max-width:340px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">🔒 Confirme a senha</div>
+      <div class="field" style="margin-bottom:8px"><input type="password" class="cmv-login-input" id="cmv-create2-input" placeholder="Digite a senha novamente" onkeydown="if(event.key==='Enter')cmvCreateFinish()"></div>
+      ${cmvLoginErro?`<div style="color:var(--red);font-size:12px;margin-bottom:8px;">${cmvLoginErro}</div>`:''}
+      <button class="btn small" type="button" onclick="cmvCreateFinish()">Salvar senha</button>
+      <button class="btn small ghost" type="button" onclick="cancelCmvLogin()">Cancelar</button>
+    </div>`:''}
+  </div>`}
+
+  <div class="card" style="margin-bottom:22px;max-width:480px;">
+    <div class="field" style="margin-bottom:10px;"><label>Novo cliente</label><input type="text" id="oc-novo-nome" placeholder="Nome do cliente"></div>
+    <button class="btn" type="button" onclick="handleNovoCliente()">Cadastrar cliente</button>
+  </div>
+
+  <div class="field" style="max-width:400px;margin-bottom:16px;"><label>Buscar cliente</label><input type="text" placeholder="Digite o nome..." value="${orcBuscaCliente.replace(/"/g,'&quot;')}" oninput="setBuscaCliente(this.value)"></div>
+
+  ${clientes.length===0?'<div class="panel"><div class="empty">Nenhum cliente encontrado.</div></div>':`
+  <table><thead><tr><th>Código</th><th>Cliente</th><th>Receitas salvas</th><th>Pedidos salvos</th><th></th></tr></thead><tbody>
+    ${clientes.map(c=>{
+      const nr=state.receitasOrc.filter(r=>r.clienteId===c.id).length;
+      const np=state.pedidosOrc.filter(p=>p.clienteId===c.id).length;
+      return `<tr>
+        <td class="mono" style="font-weight:600">${c.codigo}</td>
+        <td style="font-weight:600">${c.nome}</td>
+        <td>${nr} receita${nr!==1?'s':''}</td>
+        <td>${np} pedido${np!==1?'s':''}</td>
+        <td style="white-space:nowrap"><button class="btn small" onclick="abrirCliente('${c.id}')">Abrir</button> <button class="btn small ghost" style="border-color:var(--red);color:var(--red)" onclick="deleteCliente('${c.id}')">Apagar</button></td>
+      </tr>`;
+    }).join('')}
+  </tbody></table>`}`;
+}
+
+function renderClienteDetalhe(){
+  const c=state.clientesOrc.find(c=>c.id===orcClienteSelecionado);
+  if(!c){orcClienteSelecionado=null;return renderListaClientes();}
+  const ed=editingReceitaId?state.receitasOrc.find(r=>r.id===editingReceitaId):null;
+  const receitas=state.receitasOrc.filter(r=>r.clienteId===c.id).sort((a,b)=>(a.refeicao<b.refeicao?-1:1));
+  const pedidos=state.pedidosOrc.filter(p=>p.clienteId===c.id).sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
+  const proteinaLabel=k=>({frango:'Frango',suino:'Suíno',bovino:'Bovino',peixe:'Peixe'}[k]||k);
+  return `
+  <div class="page-head">
+    <div><h1>${c.nome} <span class="mono" style="font-size:14px;color:var(--ink-soft);font-weight:500;">${c.codigo}</span></h1><div class="sub">Receitas salvas e geração de pedidos</div></div>
+    <button class="btn ghost small" type="button" onclick="voltarClientes()">← Todos os clientes</button>
+  </div>
+
+  <div class="panel" style="margin-bottom:22px;">
+    <h3>Receitas cadastradas <span class="count">${receitas.length}</span></h3>
+    ${receitas.length===0?'<div class="empty">Nenhuma receita salva ainda para este cliente.</div>':`
+    <table><thead><tr><th>Refeição</th><th>Proteína</th>${cmvUnlocked?'<th>Custo</th>':''}<th>Venda (unidade)</th><th></th></tr></thead><tbody>
+      ${receitas.map(r=>`<tr>
+        <td><span class="badge ${r.refeicao==='almoco'?'amber':'blue'}">${r.refeicao==='almoco'?'Almoço':'Jantar'}</span></td>
+        <td>${proteinaLabel(r.proteina)} · ${r.proteina_g}g</td>
+        ${cmvUnlocked?`<td class="qty">${fmtMoney(r.custo)}</td>`:''}
+        <td class="qty" style="color:var(--green);font-weight:700">${fmtMoney(r.venda)}</td>
+        <td style="white-space:nowrap"><button class="btn small ghost" onclick="editReceita('${r.id}')">Editar</button> <button class="btn small ghost" style="border-color:var(--red);color:var(--red)" onclick="deleteReceita('${r.id}')">Apagar</button></td>
+      </tr>`).join('')}
+    </tbody></table>`}
+  </div>
+
+  <div class="card" style="margin-bottom:28px;max-width:640px;${ed?'border-color:var(--primary);':''}">
+    ${ed?`<div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:14px;">✎ Editando receita de ${c.nome}</div>`:`<div style="font-size:13px;font-weight:700;margin-bottom:14px;">Adicionar nova receita para ${c.nome}</div>`}
+    <div class="field"><label>Refeição</label><select id="r-refeicao">
+      <option value="almoco" ${(!ed||ed.refeicao==='almoco')?'selected':''}>Almoço</option>
+      <option value="jantar" ${ed&&ed.refeicao==='jantar'?'selected':''}>Jantar</option>
+    </select></div>
+    <div class="field-row">
+      <div class="field"><label>Carboidratos (g)</label><input type="number" id="r-carb" min="0" step="1" placeholder="Ex: 150" value="${ed?ed.carboidratos_g:''}" oninput="calcPreviewReceita()"></div>
+      <div class="field"><label>Legumes (g)</label><input type="number" id="r-leg" min="0" step="1" placeholder="Ex: 100" value="${ed?ed.legumes_g:''}" oninput="calcPreviewReceita()"></div>
+    </div>
+    <div class="field"><label>Leguminosas (g)</label><input type="number" id="r-legum" min="0" step="1" placeholder="Ex: 80" value="${ed?ed.leguminosas_g:''}" oninput="calcPreviewReceita()"></div>
+    <div class="field-row">
+      <div class="field"><label>Proteína</label><select id="r-proteina" onchange="calcPreviewReceita()">
+        ${PROTEINAS.map(p=>`<option value="${p.k}" ${ed&&ed.proteina===p.k?'selected':((!ed&&p.k==='frango')?'selected':'')}>${p.l}</option>`).join('')}
+      </select></div>
+      <div class="field"><label>Gramatura da proteína (g)</label><input type="number" id="r-proteina-g" min="0" step="1" placeholder="Ex: 120" value="${ed?ed.proteina_g:''}" oninput="calcPreviewReceita()"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:${cmvUnlocked?'1fr 1fr':'1fr'};gap:12px;margin:16px 0;padding:14px 16px;background:var(--bg);border-radius:10px;">
+      ${cmvUnlocked?`<div><div style="font-size:11px;text-transform:uppercase;color:var(--ink-soft);font-weight:600;">Custo (unidade)</div><div class="mono" id="r-prev-custo" style="font-size:20px;font-weight:700;color:var(--primary);">R$ 0,00</div></div>`:''}
+      <div><div style="font-size:11px;text-transform:uppercase;color:var(--ink-soft);font-weight:600;">Venda (unidade)</div><div class="mono" id="r-prev-venda" style="font-size:20px;font-weight:700;color:var(--green);">R$ 0,00</div></div>
+    </div>
+    <button class="btn" type="button" onclick="handleReceita()">${ed?'Salvar alterações':'Salvar receita'}</button>
+    ${ed?`<button class="btn ghost" type="button" onclick="cancelEditReceita()" style="margin-left:8px;">Cancelar</button>`:''}
+  </div>
+
+  ${receitas.length>0?`
+  <div class="panel" style="margin-bottom:28px;">
+    <h3>Gerar pedido de ${c.nome}</h3>
+    <table><thead><tr><th>Refeição</th><th>Proteína</th><th>Venda unid.</th><th>Quantidade</th><th>Subtotal</th></tr></thead><tbody>
+      ${receitas.map(r=>`<tr>
+        <td><span class="badge ${r.refeicao==='almoco'?'amber':'blue'}">${r.refeicao==='almoco'?'Almoço':'Jantar'}</span></td>
+        <td>${proteinaLabel(r.proteina)}</td>
+        <td class="qty">${fmtMoney(r.venda)}</td>
+        <td><input type="number" id="qtd-${r.id}" min="0" step="1" placeholder="0" style="width:80px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px;" oninput="calcPedidoTotal()"></td>
+        <td class="qty" id="sub-${r.id}">R$ 0,00</td>
+      </tr>`).join('')}
+    </tbody></table>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:14px;">
+      <div style="font-size:14px;font-weight:700;">Total do pedido: <span class="mono" id="pedido-total" style="color:var(--green);font-size:18px;">R$ 0,00</span></div>
+      <button class="btn" type="button" onclick="salvarPedidoCliente()">Salvar pedido</button>
+    </div>
+  </div>`:''}
+
+  <div class="panel">
+    <h3>Histórico de pedidos <span class="count">${pedidos.length}</span></h3>
+    ${pedidos.length===0?'<div class="empty">Nenhum pedido salvo ainda para este cliente.</div>':pedidos.map(p=>`
+      <div class="row-item" style="align-items:flex-start;">
+        <div>
+          <div class="who">${fmtDateBR(p.dataPedido)}</div>
+          <div class="sec">${p.itens.map(it=>`${it.quantidade}x ${it.refeicao==='almoco'?'Almoço':'Jantar'} ${proteinaLabel(it.proteina)}`).join(' · ')}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="mono" style="font-weight:700;color:var(--green);">${fmtMoney(p.total)}</div>
+          <div style="margin-top:4px;white-space:nowrap;"><button class="btn small ghost" onclick="repetirPedidoOrc('${p.id}')">Repetir</button> <button class="btn small ghost" style="border-color:var(--red);color:var(--red)" onclick="deletePedidoOrc('${p.id}')">Apagar</button></div>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+loadData();
+</script>
+</body>
+</html>
